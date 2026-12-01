@@ -32,8 +32,10 @@ def print_statistics(stats: Dict[str, Any]) -> None:
     demand = stats.get("demand")
     if demand:
         print("\n[demand]")
-        print(f"  activeOffers={demand['activeOffers']}  distinctEmployers={demand['distinctEmployers']}"
-              f"  remoteOffers={demand['remoteOffers']}  remotePercentage={demand['remotePercentage']}%")
+        print(
+            f"  activeOffers={demand['activeOffers']}  distinctEmployers={demand['distinctEmployers']}"
+            f"  remoteOffers={demand['remoteOffers']}  remotePercentage={demand['remotePercentage']}%"
+        )
         print("  offerTrend (quarterly):")
         for point in demand["offerTrend"]:
             print(f"    {point['period']}: {point['offerCount']} offers")

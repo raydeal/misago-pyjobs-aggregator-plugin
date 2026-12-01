@@ -10,6 +10,7 @@ ROLE = "ManualTester"
 #  Printing helpers — walk every field the endpoint can return.
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def print_bucket(label: str, bucket: Dict[str, Any], total: int) -> None:
     print(f"    {label:<16} {bucket['count']:>5} offers  ({bucket['percentage']}% of {total})")
 
