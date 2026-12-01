@@ -1,59 +1,38 @@
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 from misago_pyjobs_aggregator_plugin.sources.solid_jobs import SolidJobsSource
 
 
-class FakeResponse:
-    def __init__(self, payload):
-        self.payload = payload
+def test_fetch_uses_client_and_applies_publication_boundary():
+    # Model offers arriving from multiple pages through the client's iterator.
+    offers = [
+        {
+            "jobOfferKey": "before-cutoff",
+            "title": "Old Python job",
+            "validFrom": "2025-11-30T23:59:59+00:00",
+            "skills": [],
+        },
+        {
+            "jobOfferKey": "on-cutoff",
+            "title": "Python developer",
+            "validFrom": "2025-12-01T00:00:00+00:00",
+            "skills": [],
+        },
+        {
+            "jobOfferKey": "after-cutoff",
+            "title": "Senior Python developer",
+            "validFrom": "2026-01-01T00:00:00+00:00",
+            "skills": [],
+        },
+    ]
+    with patch("misago_pyjobs_aggregator_plugin.solid_client.client.SolidJobsClient") as client_class:
+        client = client_class.return_value
+        client.get_all_offers.return_value = iter(offers)
+        source = SolidJobsSource("campaign", page_size=25)
 
-    def raise_for_status(self):
-        pass
+        jobs = list(source.fetch(datetime(2025, 12, 1, tzinfo=timezone.utc)))
 
-    def json(self):
-        return self.payload
-
-
-class FakeSession:
-    def __init__(self):
-        self.calls = []
-
-    def get(self, url, **kwargs):
-        self.calls.append((url, kwargs))
-        page = kwargs["params"]["pageIndex"]
-        if page == 0:
-            return FakeResponse(
-                {
-                    "totalPages": 2,
-                    "jobs": [
-                        {
-                            "jobOfferKey": "one",
-                            "title": "Python developer",
-                            "validFrom": "2026-01-01T00:00:00+00:00",
-                            "skills": [],
-                        }
-                    ],
-                }
-            )
-        return FakeResponse(
-            {
-                "totalPages": 2,
-                "jobs": [
-                    {
-                        "jobOfferKey": "two",
-                        "title": "Old Python job",
-                        "validFrom": "2025-01-01T00:00:00+00:00",
-                        "skills": [],
-                    }
-                ],
-            }
-        )
-
-
-def test_fetches_pages_and_applies_publication_boundary():
-    session = FakeSession()
-    source = SolidJobsSource("campaign", session=session)
-    jobs = list(source.fetch(datetime(2025, 12, 1, tzinfo=timezone.utc)))
-    assert [job.job_id for job in jobs] == ["one"]
-    assert len(session.calls) == 2
-    assert session.calls[0][1]["params"]["campaign"] == "campaign"
+    assert [job.job_id for job in jobs] == ["on-cutoff", "after-cutoff"]
+    client_class.assert_called_once_with()
+    client.get_all_offers.assert_called_once_with("IT", "campaign", page_size=25)

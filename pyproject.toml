@@ -4,8 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "misago-pyjobs-aggregator-plugin"
-version = "0.1.0"
 description = "Misago plugin that imports matching job advertisements."
+version = "0.1.0"
+authors = [
+    { name = "raydeal" }
+]
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
     "Django~=5.2",
@@ -15,9 +20,9 @@ dependencies = [
 [project.optional-dependencies]
 test = [
     "coveralls",
-    "pytest>=8.0",
+    "pytest",
     "pytest-cov",
-    "pytest-django>=4.8",
+    "pytest-django",
     "ruff",
 
 ]

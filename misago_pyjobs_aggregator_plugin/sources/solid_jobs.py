@@ -20,28 +20,17 @@ class SolidJobsSource(JobSource):
         self.session = session
 
     def fetch(self, published_from: datetime) -> Iterator[JobAdvertisement]:
-        page = 0
-        while True:
-            response = self.session.get(
-                f"{self.endpoint}/{self.division}",
-                params={
-                    "campaign": self.campaign,
-                    "pageIndex": page,
-                    "pageSize": self.page_size,
-                },
-                headers={"X-Api-Version": "1.0"},
-                timeout=30,
-            )
-            response.raise_for_status()
-            payload = response.json()
-            jobs = payload.get("jobs", [])
-            for raw in jobs:
-                job = self._normalize(raw)
-                if job.published_at and job.published_at >= published_from:
-                    yield job
-            if page + 1 >= payload.get("totalPages", page + 1) or not jobs:
-                break
-            page += 1
+        from ..solid_client.client import SolidJobsClient
+
+        client = SolidJobsClient()
+        for raw in client.get_all_offers(
+            self.division,
+            self.campaign,
+            page_size=self.page_size,
+        ):
+            job = self._normalize(raw)
+            if job.published_at and job.published_at >= published_from:
+                yield job
 
     @staticmethod
     def _date(value: Any) -> datetime | None:
